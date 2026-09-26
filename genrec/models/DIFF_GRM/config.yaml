@@ -1,0 +1,108 @@
+model: DIFF_GRM
+history_encoder_type: item_transformer
+item_initializer_std: 0.02
+item_layer_norm_epsilon: 1.0e-5
+
+decoder_backend: aligned_custom
+decoder_activation: gelu
+norm_type: layernorm
+norm_eps: 1.0e-5
+
+# Shared item history encoder and decoder capacity. Keep identical to TIGER/config.yaml.
+n_digit: 4
+codebook_size: 256
+encoder_n_layer: 1
+decoder_n_layer: 4
+n_head: 4
+n_embd: 256
+n_inner: 1024
+dropout: 0.1
+attn_pdrop: 0.1
+resid_pdrop: 0.1
+initializer_factor: 1.0
+feed_forward_proj: relu
+share_decoder_output_embedding: true
+
+# DiffGRM-only denoising objective.
+masking_strategy: guided  # guided | msp_single | ddm_random | ddm_random_repeated | ddm_fixed_count | random_nested | sequential | random | confidence_only
+diffgrm_multiview_reduction: view_mean # view_mean (paper Eq. 3/7) | token_global (local original repo)
+guided_steps: auto
+random_nested_steps: auto
+ddm_mask_ratio_min: 0.0
+ddm_mask_ratio_max: 1.0
+ddm_random_views: 1
+ddm_fixed_counts: [1, 2, 3, 4]  # used by ddm_fixed_count
+guided_conf_metric: msp
+guided_refresh_each_step: false
+guided_select: least
+diffgrm_guided_position_weighting: nested # nested (52/27/15/6 by rank) | equal_rank (25/25/25/25)
+diffgrm_training_confidence_stats: true
+diffgrm_training_stats_interval: 1
+diffgrm_difficulty_diagnostics: true
+diffgrm_difficulty_stats_interval: 1
+diffgrm_difficulty_topk: 5
+sequential_steps: auto
+sequential_paths: 1
+mask_prob_random: false
+mask_probs: null
+mask_prob: 0.5
+augment_factor: 4
+beam_search_modes: [confidence]
+
+mask_schedule: {enabled: false}
+
+vectorized_beam_search:
+  top_k_final: 10
+  neg_inf_fp32: -1000000000.0
+  neg_inf_fp16: -65504.0
+  dedup_strategy: simple
+  val: {beam_act: 32, beam_max: 32, branch_size: 32}
+  test: {beam_act: 256, beam_max: 256, branch_size: 256}
+  beam_act: 32
+  beam_max: 32
+random_beam: {beam_act: 64, beam_max: 64, seed: 42}
+ablate_decode: {enabled: false}
+
+# Shared data/SID protocol.
+max_history_len: 50
+max_hist_len: 50
+split: leave_one_out
+train_sliding: true
+min_hist_len: 2
+metadata: sentence
+sent_emb_model: pretrained/sentence-t5-base
+sent_emb_dim: 768
+sent_emb_pca: 256
+normalize_after_pca: true
+sent_emb_batch_size: 256
+sid_quantizer: opq_pq
+disable_opq: false
+opq_use_gpu: false
+opq_gpu_id: 0
+faiss_omp_num_threads: 32
+force_regenerate_opq: false
+rq_kmeans_niters: 20
+rq_kmeans_seed: 2026
+sid_random_seed: 2026
+
+# Shared optimization/evaluation protocol.
+train_batch_size: 1024
+gradient_accumulation_steps: 1
+eval_batch_size: 32
+lr: 0.0003
+weight_decay: 0.035
+scheduler: cosine
+warmup_steps: 1000
+steps: null
+epochs: 200
+max_grad_norm: 1.0
+label_smoothing: 0.1
+eval_start_epoch: 20
+eval_interval: 2
+patience: 5
+min_delta: 0.0
+topk: [5, 10]
+metrics: [ndcg, recall]
+evaluation_level: sid
+val_metric: weighted_score
+weighted_score_k: 10

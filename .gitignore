@@ -1,0 +1,23 @@
+# Source release ignores all local data and runtime output.
+__pycache__/
+**/__pycache__/
+.pytest_cache/
+*.py[cod]
+cache/
+pretrained/
+ckpt/
+logs/
+nohup_logs/
+slurm_logs/
+tensorboard/
+runs/
+*.log
+*.out
+*.err
+*.pth
+*.pt
+*.bin
+*.safetensors
+.env
+.vscode/
+.idea/

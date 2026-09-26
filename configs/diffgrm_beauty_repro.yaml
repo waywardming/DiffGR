@@ -1,0 +1,65 @@
+# DiffGRM Beauty reproduction settings from the paper and released command.
+# Pass this same paper-style item-encoder recipe to both models for a controlled
+# TIGER versus DiffGRM comparison.
+run_id: diffgrm_beauty_ocn_cpd_repro
+rand_seed: 2024
+reproducibility: true
+category: Beauty
+history_encoder_type: item_transformer
+item_initializer_std: 0.02
+item_layer_norm_epsilon: 1.0e-5
+decoder_backend: aligned_custom
+decoder_activation: gelu
+norm_type: layernorm
+norm_eps: 1.0e-5
+
+n_digit: 4
+codebook_size: 256
+encoder_n_layer: 1
+decoder_n_layer: 4
+n_head: 4
+n_embd: 256
+n_inner: 1024
+
+masking_strategy: guided
+guided_steps: auto
+guided_conf_metric: msp
+guided_select: least
+guided_refresh_each_step: false
+mask_schedule: {enabled: false}
+
+train_sliding: true
+min_hist_len: 2
+train_batch_size: 1024
+gradient_accumulation_steps: 1
+eval_batch_size: 32
+lr: 0.01
+encoder_lr: 0.01
+decoder_lr: 0.01
+weight_decay: 0.0
+scheduler: cosine
+warmup_steps: 10000
+steps: null
+epochs: 100
+max_grad_norm: 1.0
+label_smoothing: 0.2
+eval_start_epoch: 20
+eval_interval: 1
+patience: 15
+min_delta: 0.0
+topk: [5, 10]
+metrics: [ndcg, recall]
+evaluation_level: sid
+val_metric: weighted_score
+weighted_score_k: 10
+
+beam_search_modes: [confidence]
+vectorized_beam_search:
+  top_k_final: 10
+  neg_inf_fp32: -1000000000.0
+  neg_inf_fp16: -65504.0
+  dedup_strategy: simple
+  val: {beam_act: 32, beam_max: 32, branch_size: 32}
+  test: {beam_act: 256, beam_max: 256, branch_size: 256}
+  beam_act: 32
+  beam_max: 32

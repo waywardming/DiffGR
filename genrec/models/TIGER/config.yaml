@@ -1,0 +1,114 @@
+model: TIGER
+history_encoder_type: item_transformer
+item_initializer_std: 0.02
+item_layer_norm_epsilon: 1.0e-5
+
+# Optional causal-view AR objectives. The *_expanded modes materialize L
+# physical decoder views; the older modes only combine losses from one pass.
+tiger_loss_weighting: none       # none | diffgrm_empirical_msp_share_ar | expanded/legacy modes
+# Applied to dynamic MSP ranks r1 (lowest/hardest) through r4 (highest/easiest).
+tiger_diffgrm_empirical_rank_shares: [0.3755, 0.2121, 0.2085, 0.2039]
+# Applied directly to physical SID positions d1 through d4 (no MSP sorting).
+tiger_diffgrm_absolute_position_shares: [0.2280, 0.2133, 0.2210, 0.3377]
+tiger_expanded_multiview_reduction: view_mean # view_mean (paper Eq. 3/7) | token_global (local repo ablation)
+tiger_hard3_aux_weight: 0.25     # full AR anchor vs three singleton hard-position views
+tiger_self_conditioned_aux_weight: 0.25 # clean AR anchor vs three predicted-prefix views
+tiger_causal_mask_aux_weight: 0.25 # clean AR anchor vs three causal MASK-context views
+tiger_low_confidence_weight: 2.0 # only used by low_confidence
+tiger_confidence_metric: msp     # msp | entropy
+tiger_mdgr_history_epsilon: 1.0e-6 # used by both MDGR history modes
+tiger_mdgr_aux_weight: 0.25      # baseline-preserving MDGR auxiliary share
+tiger_mdgr_curriculum_gamma: 2.0
+tiger_mdgr_mask_count_strategy: curriculum # curriculum | uniform
+tiger_mdgr_position_strategy: history_aware # history_aware | uniform
+tiger_mdgr_curriculum_aux_weight: 0.5 # full AR anchor vs curriculum-view loss
+# Matched DiffGRM->AR / MDGR->AR transfer experiments. Both methods use the
+# same base-loss anchor and optimizer-step schedule.
+tiger_transfer_aux_weight: 0.25
+tiger_transfer_warmup_ratio: 0.1
+tiger_transfer_ramp_ratio: 0.2
+tiger_multiview_warmup_ratio: 0.1  # pure AR first, then 100% matched four-view loss
+# Parameter-free DiffGRM-to-AR variants. The single-forward harmonic weighting
+# uses diffgrm_adaptive_ar(_random). The physical batch*4 version uses
+# msp_adaptive_multiview_expanded or random_adaptive_multiview_expanded.
+tiger_msp_stats: true            # read-only teacher-forced MSP diagnostics
+tiger_msp_stats_interval: 1      # epochs between log summaries
+tiger_difficulty_diagnostics: false # fixed initial teacher-forced MSP ranks
+tiger_difficulty_stats_interval: 1
+tiger_difficulty_topk: 5
+
+# Strict shared decoder. TIGER differs from DiffGRM only by the causal mask and
+# autoregressive shifted inputs; MDGR inherits the same non-causal stack.
+decoder_backend: aligned_custom
+decoder_activation: gelu
+norm_type: layernorm
+norm_eps: 1.0e-5
+
+# Shared history and decoder capacity. Keep identical to DIFF_GRM/config.yaml.
+n_digit: 4
+codebook_size: 256
+encoder_n_layer: 1
+decoder_n_layer: 4
+n_head: 4
+n_embd: 256
+n_inner: 1024
+dropout: 0.1
+attn_pdrop: 0.1
+resid_pdrop: 0.1
+initializer_factor: 1.0
+feed_forward_proj: relu
+share_decoder_output_embedding: true
+
+vectorized_beam_search:
+  top_k_final: 10
+  neg_inf_fp32: -1000000000.0
+  neg_inf_fp16: -65504.0
+  dedup_strategy: simple
+  val: {beam_act: 32, beam_max: 32, branch_size: 32}
+  test: {beam_act: 256, beam_max: 256, branch_size: 256}
+  beam_act: 32
+  beam_max: 32
+
+# Shared data/SID protocol.
+max_history_len: 50
+max_hist_len: 50
+split: leave_one_out
+train_sliding: true
+min_hist_len: 2
+metadata: sentence
+sent_emb_model: pretrained/sentence-t5-base
+sent_emb_dim: 768
+sent_emb_pca: 256
+normalize_after_pca: true
+sent_emb_batch_size: 256
+sid_quantizer: opq_pq
+disable_opq: false
+opq_use_gpu: false
+opq_gpu_id: 0
+faiss_omp_num_threads: 32
+force_regenerate_opq: false
+rq_kmeans_niters: 20
+rq_kmeans_seed: 2026
+sid_random_seed: 2026
+
+# Shared optimization/evaluation protocol.
+train_batch_size: 1024
+gradient_accumulation_steps: 1
+eval_batch_size: 32
+lr: 0.0003
+weight_decay: 0.035
+scheduler: cosine
+warmup_steps: 1000
+steps: null
+epochs: 200
+max_grad_norm: 1.0
+label_smoothing: 0.1
+eval_start_epoch: 20
+eval_interval: 2
+patience: 5
+min_delta: 0.0
+topk: [5, 10]
+metrics: [ndcg, recall]
+evaluation_level: sid
+val_metric: weighted_score
+weighted_score_k: 10
