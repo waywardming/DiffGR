@@ -4,45 +4,47 @@ These indexes contain catalog codes only; they never read evaluation labels or
 add parameters/buffers to a checkpoint. Candidate scores keep the original
 full-vocabulary normalization and are masked afterwards, like the old trie.
 """
-from collections import defaultdict
+import numpy as np
 
 import torch
 
 
 class SIDStateConstraint:
     def __init__(self, item2tokens, mask_token):
-        self.catalog = tuple(sorted(set(tuple(map(int, sid)) for sid in item2tokens.values())))
-        if not self.catalog or len({len(sid) for sid in self.catalog}) != 1:
-            raise ValueError('Expected a nonempty catalog of equal-length SIDs.')
-        self.n_digit = len(self.catalog[0])
-        self.mask_token = mask_token
-        self._position_indexes = {}
-
-    def allowed_tokens(self, state, position):
-        known = tuple(i for i, value in enumerate(state) if value != self.mask_token)
-        if position in known:
-            raise ValueError('The selected SID position has already been generated.')
-        index_key = (known, position)
-        if index_key not in self._position_indexes:
-            groups = defaultdict(set)
-            for sid in self.catalog:
-                groups[tuple(sid[i] for i in known)].add(sid[position])
-            self._position_indexes[index_key] = {
-                key: tuple(sorted(tokens)) for key, tokens in groups.items()
-            }
-        return self._position_indexes[index_key].get(tuple(state[i] for i in known), ())
+        # Four SID positions use separate token blocks 1..256, ..., 769..1024.
+        # A key encodes (partial SID, next position). Precompute all 4 * 2^3
+        # possibilities per item once, then search on-device for each beam.
+        codes = np.asarray(list(item2tokens.values()), dtype=np.int64)
+        offsets = 1 + 256 * np.arange(4)
+        if (codes.ndim != 2 or codes.shape[1] != 4 or mask_token != 1026
+                or np.any(codes < offsets) or np.any(codes >= offsets + 256)):
+            raise ValueError("Expected four position-offset SID digits and MASK=1026")
+        self.powers = torch.tensor([2048 ** i for i in range(4)], dtype=torch.long)
+        keys, digits = [], []
+        for subset in range(15):
+            known = (subset & (1 << np.arange(4))) != 0
+            state = np.where(known, codes, mask_token) @ self.powers.numpy()
+            for pos in np.flatnonzero(~known):
+                keys.append(4 * state + pos)
+                digits.append(codes[:, pos] - offsets[pos])
+        unique, rows = np.unique(np.concatenate(keys), return_inverse=True)
+        table = np.zeros((len(unique), 256), dtype=bool)
+        table[rows, np.concatenate(digits)] = True
+        self.keys = torch.from_numpy(unique)
+        self.table = torch.from_numpy(table)
 
     def allowed_mask(self, target_ids, positions, vocab_size):
-        allowed = torch.zeros((len(target_ids), vocab_size), device=target_ids.device, dtype=torch.bool)
-        rows, tokens = [], []
-        for row, (state, position) in enumerate(zip(target_ids.tolist(), positions.tolist())):
-            candidates = self.allowed_tokens(state, position)
-            if not candidates:
-                raise ValueError(f'No catalog SID matches partial state {state} at position {position}.')
-            rows.extend([row] * len(candidates))
-            tokens.extend(candidates)
-        allowed[rows, tokens] = True
-        return allowed
+        device = target_ids.device
+        if self.keys.device != device:
+            self.keys = self.keys.to(device)
+            self.table = self.table.to(device)
+            self.powers = self.powers.to(device)
+        query = 4 * (target_ids * self.powers).sum(1) + positions
+        rows = torch.searchsorted(self.keys, query).clamp_max(len(self.keys) - 1)
+        matches = self.table[rows] & (self.keys[rows] == query)[:, None]
+        allowed = torch.zeros((len(rows), vocab_size), device=device, dtype=torch.bool)
+        indices = 1 + 256 * positions[:, None] + torch.arange(256, device=device)
+        return allowed.scatter_(1, indices, matches)
 
 
 def advance_beams(logits, input_ids, positions, scores, offsets, batch_size,

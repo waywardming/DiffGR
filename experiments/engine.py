@@ -96,7 +96,7 @@ def train(task, args):
         # Keep the actual network, SID catalog, decoding and checkpoint path.
         cfg.update(epochs=2, first_validation=1, effective_batch=8, warmup_steps=0)
     cfg.update(micro_batch=min(args.micro_batch, cfg["effective_batch"]),
-               eval_batch=args.eval_batch, smoke=args.smoke)
+               val_batch=args.val_batch, eval_batch=args.eval_batch, smoke=args.smoke)
     if cfg["effective_batch"] % cfg["micro_batch"]:
         raise ValueError("micro-batch must divide the effective batch")
     work = Path(args.output) / ("smoke" if args.smoke else "full") / f"seed{args.seed}" / task.name
@@ -163,7 +163,7 @@ def run_locked(task, args, cfg, work):
                                     optimizer, scheduler, step, total)
         log = {"epoch": epoch, "step": step, "train_loss": loss}
         if epoch >= cfg["first_validation"]:
-            val = evaluate(model, rows["val"], codes, decoder, "val", cfg["eval_batch"])
+            val = evaluate(model, rows["val"], codes, decoder, "val", cfg["val_batch"])
             log["val"] = val
             if val["weighted_score"] > best_ws:
                 best_epoch, best_ws = epoch, val["weighted_score"]

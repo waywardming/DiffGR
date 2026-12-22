@@ -74,9 +74,10 @@ def main():
     parser.add_argument("--device", choices=["cuda", "cpu"], default="cuda")
     parser.add_argument("--output", type=Path, default=Path("runs"))
     parser.add_argument("--micro-batch", type=int, default=64)
+    parser.add_argument("--val-batch", type=int, default=16)
     parser.add_argument("--eval-batch", type=int, default=2)
     args = parser.parse_args()
-    if args.micro_batch < 1 or args.eval_batch < 1:
+    if min(args.micro_batch, args.val_batch, args.eval_batch) < 1:
         parser.error("Batch sizes must be positive.")
     if args.action == "summary":
         summarize(args)
