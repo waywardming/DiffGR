@@ -1,0 +1,34 @@
+{
+  "beauty": {
+    "users": 22363,
+    "items": 12101,
+    "interactions": 198502,
+    "parallel_vae_sha256": "32843748a7ff6cba4ec8bdc7f9f4a039680be35d9540973a5b749ed9e7d17770",
+    "opq_sha256": "86cb42ec703c9cd912b488f48408be9ccd6dc31bac648c575455cb0693d6dd1f",
+    "file_sha256": "73c9e1bfb6c2bf9fb75dbcf4c2ac9a23eedbda7d7ed18154d2d67f75b380b22d"
+  },
+  "sports": {
+    "users": 35598,
+    "items": 18357,
+    "interactions": 296337,
+    "parallel_vae_sha256": "ed3da4dc6ceeb988e9dc30949991b89bef13f6ece68235887ca5ab08d177effd",
+    "opq_sha256": "72d622b2af4ab1ebcaf2738a4013330f5d7b4312a38ead17d31ae1b3a4f1c3a3",
+    "file_sha256": "2f2c80fb9fcaecddb1ab7b043e37baf7e18f6b450272bf080c3820bcbc704add"
+  },
+  "toys": {
+    "users": 19412,
+    "items": 11924,
+    "interactions": 167597,
+    "parallel_vae_sha256": "b7a43bc9cb278773e5425c26a8b3b88a5917f15e91e58fc168f5137b9c50200d",
+    "opq_sha256": "5cbd18724f99df05ea9befcd59a1c48c60f1250037e9519c2c0aa7036a107868",
+    "file_sha256": "3c7e4fd9ff07f35bfbe9ad72f412a977dcb64efefb8176fe0a4fb85679ed469e"
+  },
+  "microlens50k": {
+    "users": 42666,
+    "items": 14079,
+    "interactions": 310531,
+    "parallel_vae_sha256": "2e7d078c08a84ecdf820a6aeb687323f6dd6ce916636946a065e201a7365d89f",
+    "opq_sha256": "59a1e39987cbee5be50c3e977715168e5eb34837b1576536e5ed442f2853b34e",
+    "file_sha256": "a80780707e9fb70c7d4e88960dc337982bfaa25e4097caa9ef64a6df16e7687f"
+  }
+}
