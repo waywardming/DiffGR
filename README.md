@@ -67,20 +67,6 @@ sbatch --partition=GPUNorm --array=0-57%2 experiments/slurm.sh
 - **显存不足**　默认训练微批 64、验证批 16、测试批 2。可在命令末尾加 `--micro-batch 32 --val-batch 8 --eval-batch 1`。训练微批需整除有效 batch，程序自动做梯度累积。改配置重跑请用新的 `--output runs_small`，汇总时也传相同路径。
 - **存储**　所有节点应使用同一个输出目录。同一任务有文件锁。请保留最佳权重，至少等汇总验收后再清理。
 
-## 3　汇总并回传
-
-```bash
-python experiments/run.py summary
-git rev-parse HEAD > runs/full/seed2026/commit.txt
-tar -czf diffgr-results.tar.gz -C runs/full/seed2026 --exclude='*.pth' --exclude='*.lock' --exclude='*.tmp' .
-```
-
-确认 `Completed 58/58` 后回传 **diffgr-results.tar.gz**。只负责部分任务时用相同的 `--tasks` 汇总，核对已完成数量。若缺任务，按输出的编号重新提交。请保留服务器上的 `best.pth` 和 `last.pth`。
-
-- `summary.csv` 为全组汇总，带 `--tasks` 的部分汇总写入 `subset.csv`。包含最佳轮、验证 WS、测试 Recall@5/10、NDCG@5/10、参数量和 SID 哈希。指标为小数，展示百分数时乘以 100。
-- `runs/full/seed2026/<任务名>/` 下的 `config.json` 是实际配置，`epoch_*.json` 是逐轮记录，`result.json` 是最佳权重的测试结果。`smoke` 产物不会计入正式汇总。
-
-
 
 
 
